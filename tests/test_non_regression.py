@@ -69,7 +69,9 @@ def test_compute_pnl():
     )
     pnl_declare_ref = pd.read_csv(pnl_declare_path, index_col=0)
     # Convert 2nd columns (Date de la cession to datetime64s)
-    pnl_declare_ref.iloc[:, 1] = pd.to_datetime(pnl_declare_ref.iloc[:, 1])
+    # Use column name instead of iloc for pandas 2.x compatibility
+    date_col_name = pnl_declare_ref.columns[1]
+    pnl_declare_ref[date_col_name] = pd.to_datetime(pnl_declare_ref[date_col_name])
     pnl_declare, total_pnl = coin2086.compute_taxable_pnls(trades, 2020)
     print(pnl_declare)
     pd.testing.assert_frame_equal(pnl_declare, pnl_declare_ref)

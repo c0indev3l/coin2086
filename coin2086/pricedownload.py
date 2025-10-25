@@ -18,7 +18,8 @@ class PriceDownloader(abc.ABC):
     def download_price(self, crypto, dtime):
         pass
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def supported_crypto_list(self):
         pass
 

@@ -96,6 +96,8 @@ def unstack_portfolio_composition(trades, sales, initial_portfolio):
     portfolio = portfolio.drop(columns=["sign", "trade_side"])
     # Unstack the composition of the portofolio after each transaction
     portfolio = portfolio.set_index("cryptocurrency", append=True).unstack().fillna(0)
+    # Ensure column names are preserved for pandas 2.x compatibility
+    portfolio.columns.names = [None, 'cryptocurrency']
     # We need the valuation of the portoflio *before* each transaction
     # so shift by one
     portfolio["quantity"] = portfolio["quantity"].cumsum().shift(1, fill_value=0)
@@ -105,10 +107,13 @@ def unstack_portfolio_composition(trades, sales, initial_portfolio):
 
 
 def merge_rates_and_valuate(portfolio):
-    portfolio = portfolio.stack()
+    # Stack the second level (cryptocurrency) into the index
+    portfolio = portfolio.stack(level=1, future_stack=True)
     portfolio["ref_price"] = portfolio["sell_price"].fillna(portfolio["public_price"])
     portfolio["value"] = portfolio["ref_price"] * portfolio["quantity"]
-    portfolio = portfolio.unstack()
+    # Unstack back and explicitly set the column names
+    portfolio = portfolio.unstack(level=-1)
+    portfolio.columns.names = [None, 'cryptocurrency']
     portfolio["value", "TOTAL"] = portfolio["value"].sum(axis=1)
     return portfolio
 
@@ -117,6 +122,8 @@ def add_sell_prices(portfolio, sales):
     sell_prices = sales[["cryptocurrency", "price"]]
     sell_prices = sell_prices.rename(columns={"price": "sell_price"})
     sell_prices = sell_prices.set_index("cryptocurrency", append=True).unstack()
+    # Ensure column names are preserved for pandas 2.x compatibility
+    sell_prices.columns.names = [None, 'cryptocurrency']
     return portfolio.join(sell_prices, how="outer")
 
 
